@@ -1,0 +1,6 @@
+{
+  "name": "Mural da Igreja",
+  "description": "Sistema de gerenciamento, revisão e exibição em TV dos anúncios semanais dos departamentos da igreja.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

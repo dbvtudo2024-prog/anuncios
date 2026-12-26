@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-canvas: #F7F7F5;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F0EFEA;
+  --color-hairline: #E4E2DC;
+  --color-ink: #17191C;
+  --color-ink-muted: #5A5F66;
+  --color-accent: #1E3A5F;
+  --color-accent-hover: #162B47;
+  --color-stage: #0D131C;
+  --color-status-approved: #15613D;
+  --color-status-pending: #9A5B06;
+  --color-status-revision: #A3262A;
+  --color-status-archived: #5A5F66;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tv-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tv-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes tv-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-tv-fade-in {
+  animation: tv-fade-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tv-ken-burns {
+  animation: tv-ken-burns 14s ease-out forwards;
+}
+
+.animate-tv-progress {
+  transform-origin: left center;
+  animation-name: tv-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tv-fade-in,
+  .animate-tv-ken-burns,
+  .animate-tv-progress {
+    animation: none !important;
+    transform: none !important;
+  }
+}
