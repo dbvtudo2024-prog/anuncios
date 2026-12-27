@@ -1,12 +1,81 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { QrCodeTarget } from '../types';
+import { QrCodeScale, QrCodeTarget } from '../types';
 
 interface TvQrOverlayProps {
   target?: QrCodeTarget;
   label?: string;
   size?: 'tv' | 'tv-compact' | 'preview';
+  scale?: QrCodeScale;
 }
+
+const TV_SCALE_CLASSES: Record<
+  QrCodeScale,
+  { card: string; img: string; textWrap: string; title: string; hint: string }
+> = {
+  sm: {
+    card: 'gap-1.5 rounded-xl p-2.5',
+    img: 'h-24 w-24 rounded-sm lg:h-28 lg:w-28',
+    textWrap: 'max-w-[116px]',
+    title: 'text-xs font-semibold lg:text-sm',
+    hint: 'text-[10px]',
+  },
+  md: {
+    card: 'gap-2 rounded-2xl p-3.5',
+    img: 'h-32 w-32 rounded-md lg:h-36 lg:w-36',
+    textWrap: 'max-w-[152px]',
+    title: 'text-sm font-semibold lg:text-base',
+    hint: 'text-[11px]',
+  },
+  lg: {
+    card: 'gap-2.5 rounded-2xl p-4',
+    img: 'h-40 w-40 rounded-md lg:h-48 lg:w-48',
+    textWrap: 'max-w-[196px]',
+    title: 'text-base font-semibold lg:text-lg',
+    hint: 'text-xs',
+  },
+  xl: {
+    card: 'gap-3 rounded-2xl p-4.5',
+    img: 'h-48 w-48 rounded-md lg:h-60 lg:w-60',
+    textWrap: 'max-w-[244px]',
+    title: 'text-lg font-semibold lg:text-xl',
+    hint: 'text-xs',
+  },
+};
+
+const COMPACT_SCALE_CLASSES: Record<
+  QrCodeScale,
+  { card: string; img: string; textWrap: string; title: string; hint: string }
+> = {
+  sm: {
+    card: 'gap-1 rounded-xl p-2',
+    img: 'h-20 w-20 rounded-sm xl:h-[88px] xl:w-[88px]',
+    textWrap: 'max-w-[96px]',
+    title: 'text-[11px] font-semibold',
+    hint: 'text-[9px]',
+  },
+  md: {
+    card: 'gap-1.5 rounded-xl p-2.5',
+    img: 'h-24 w-24 rounded-sm xl:h-28 xl:w-28',
+    textWrap: 'max-w-[116px]',
+    title: 'text-xs font-semibold',
+    hint: 'text-[10px]',
+  },
+  lg: {
+    card: 'gap-2 rounded-xl p-3',
+    img: 'h-28 w-28 rounded-sm xl:h-36 xl:w-36',
+    textWrap: 'max-w-[148px]',
+    title: 'text-xs font-semibold xl:text-sm',
+    hint: 'text-[10px] xl:text-[11px]',
+  },
+  xl: {
+    card: 'gap-2 rounded-2xl p-3',
+    img: 'h-32 w-32 rounded-md xl:h-40 xl:w-40',
+    textWrap: 'max-w-[164px]',
+    title: 'text-sm font-semibold',
+    hint: 'text-[11px]',
+  },
+};
 
 export function getDefaultQrLabel(target: QrCodeTarget): string {
   if (target === 'enviar') return 'Enviar anúncio';
@@ -28,6 +97,7 @@ export function TvQrOverlay({
   target = 'none',
   label,
   size = 'tv',
+  scale = 'md',
 }: TvQrOverlayProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
@@ -45,7 +115,7 @@ export function TvQrOverlay({
 
     let active = true;
     void QRCode.toDataURL(url, {
-      width: 320,
+      width: 480,
       margin: 1,
       color: { dark: '#17191C', light: '#FFFFFF' },
     })
@@ -81,36 +151,25 @@ export function TvQrOverlay({
     );
   }
 
-  if (size === 'tv-compact') {
-    return (
-      <div className="pointer-events-none flex shrink-0 flex-col items-center gap-1.5 rounded-xl bg-white p-2.5 text-center text-[#17191C] shadow-xl">
-        <img
-          src={dataUrl}
-          alt={`QR Code: ${displayTitle}`}
-          className="h-24 w-24 rounded-sm bg-white xl:h-28 xl:w-28"
-        />
-        <div className="max-w-[116px]">
-          <p className="text-xs font-semibold leading-tight text-[#17191C] line-clamp-2">
-            {displayTitle}
-          </p>
-          <p className="mt-0.5 text-[10px] text-[#5A5F66]">Aponte a câmera</p>
-        </div>
-      </div>
-    );
-  }
+  const styles =
+    size === 'tv-compact'
+      ? COMPACT_SCALE_CLASSES[scale] ?? COMPACT_SCALE_CLASSES.md
+      : TV_SCALE_CLASSES[scale] ?? TV_SCALE_CLASSES.md;
 
   return (
-    <div className="pointer-events-none flex shrink-0 flex-col items-center gap-2 rounded-2xl bg-white p-3.5 text-center text-[#17191C] shadow-2xl">
+    <div
+      className={`pointer-events-none flex shrink-0 flex-col items-center bg-white text-center text-[#17191C] shadow-2xl ${styles.card}`}
+    >
       <img
         src={dataUrl}
         alt={`QR Code: ${displayTitle}`}
-        className="h-32 w-32 rounded-md bg-white lg:h-36 lg:w-36"
+        className={`bg-white ${styles.img}`}
       />
-      <div className="max-w-[152px]">
-        <p className="text-sm font-semibold leading-tight text-[#17191C] line-clamp-2 lg:text-base">
+      <div className={styles.textWrap}>
+        <p className={`leading-tight text-[#17191C] line-clamp-2 ${styles.title}`}>
           {displayTitle}
         </p>
-        <p className="mt-0.5 text-[11px] text-[#5A5F66]">Aponte a câmera</p>
+        <p className={`mt-0.5 text-[#5A5F66] ${styles.hint}`}>Aponte a câmera</p>
       </div>
     </div>
   );

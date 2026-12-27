@@ -12,6 +12,19 @@ export type TvLayoutStyle = 'editorial' | 'alternating' | 'backdrop';
 
 export type QrCodeTarget = 'none' | 'enviar' | 'mural';
 
+export type QrCodeScale = 'sm' | 'md' | 'lg' | 'xl';
+
+export const QR_SCALE_OPTIONS: Array<{
+  value: QrCodeScale;
+  label: string;
+  shortLabel: string;
+}> = [
+  { value: 'sm', label: 'Pequeno', shortLabel: 'P' },
+  { value: 'md', label: 'Médio', shortLabel: 'M' },
+  { value: 'lg', label: 'Grande', shortLabel: 'G' },
+  { value: 'xl', label: 'Extra grande', shortLabel: 'GG' },
+];
+
 export interface Department {
   id: string;
   name: string;
@@ -116,6 +129,7 @@ export interface AppSettings {
   allSlidesQrLabel?: string;
   welcomeQrTarget?: QrCodeTarget;
   welcomeQrLabel?: string;
+  qrScaleByTarget?: Partial<Record<'enviar' | 'mural', QrCodeScale>>;
   welcomeMessage: string;
   activeWeekLabel: string;
 }

@@ -419,6 +419,11 @@ export function TvDisplayMode({
                       target={tvQr.welcomeTarget}
                       label={tvQr.welcomeLabel}
                       size="tv"
+                      scale={
+                        tvQr.welcomeTarget === 'enviar' || tvQr.welcomeTarget === 'mural'
+                          ? settings.qrScaleByTarget?.[tvQr.welcomeTarget]
+                          : 'md'
+                      }
                     />
                   )}
                 </div>
@@ -460,7 +465,16 @@ export function TvDisplayMode({
                   </div>
                   {showQr && (
                     <aside className="flex shrink-0 flex-col items-center justify-center border-l border-white/12 bg-[#0D131C] px-6 lg:px-10">
-                      <TvQrOverlay target={qrTarget} label={qrLabel} size="tv" />
+                      <TvQrOverlay
+                        target={qrTarget}
+                        label={qrLabel}
+                        size="tv"
+                        scale={
+                          qrTarget === 'enviar' || qrTarget === 'mural'
+                            ? settings.qrScaleByTarget?.[qrTarget]
+                            : 'md'
+                        }
+                      />
                     </aside>
                   )}
                 </div>
@@ -545,7 +559,16 @@ export function TvDisplayMode({
                       </div>
 
                       {showQr && (
-                        <TvQrOverlay target={qrTarget} label={qrLabel} size="tv" />
+                        <TvQrOverlay
+                          target={qrTarget}
+                          label={qrLabel}
+                          size="tv"
+                          scale={
+                            qrTarget === 'enviar' || qrTarget === 'mural'
+                              ? settings.qrScaleByTarget?.[qrTarget]
+                              : 'md'
+                          }
+                        />
                       )}
                     </div>
                   </div>
@@ -661,6 +684,11 @@ export function TvDisplayMode({
                           target={qrTarget}
                           label={qrLabel}
                           size="tv-compact"
+                          scale={
+                            qrTarget === 'enviar' || qrTarget === 'mural'
+                              ? settings.qrScaleByTarget?.[qrTarget]
+                              : 'md'
+                          }
                         />
                       )}
                     </footer>
@@ -731,7 +759,16 @@ export function TvDisplayMode({
                     </p>
                   </div>
                   {showQr && (
-                    <TvQrOverlay target={qrTarget} label={qrLabel} size="tv-compact" />
+                    <TvQrOverlay
+                      target={qrTarget}
+                      label={qrLabel}
+                      size="tv-compact"
+                      scale={
+                        qrTarget === 'enviar' || qrTarget === 'mural'
+                          ? settings.qrScaleByTarget?.[qrTarget]
+                          : 'md'
+                      }
+                    />
                   )}
                 </footer>
               </div>

@@ -6,12 +6,19 @@ import {
   Download,
   ExternalLink,
   Megaphone,
+  Minus,
   MonitorPlay,
+  Plus,
   Printer,
   Send,
   X,
 } from 'lucide-react';
-import { AppSettings, resolveTvQrSettings } from '../types';
+import {
+  AppSettings,
+  QR_SCALE_OPTIONS,
+  QrCodeScale,
+  resolveTvQrSettings,
+} from '../types';
 import { getDefaultQrLabel } from './TvQrOverlay';
 
 interface QrCodesViewProps {
@@ -374,6 +381,61 @@ export function QrCodesView({
                     className="h-9 w-full rounded-lg border border-[#D7D5CE] bg-white px-3 text-sm text-[#17191C]"
                   />
                 </label>
+
+                {(() => {
+                  const currentScale: QrCodeScale =
+                    settings.qrScaleByTarget?.[item.id] ?? 'md';
+                  const currentIdx = Math.max(
+                    0,
+                    QR_SCALE_OPTIONS.findIndex((o) => o.value === currentScale)
+                  );
+                  const currentLabel = QR_SCALE_OPTIONS[currentIdx]?.label ?? 'Médio';
+                  const updateScale = (next: QrCodeScale) => {
+                    onUpdateSettings({
+                      qrScaleByTarget: {
+                        ...(settings.qrScaleByTarget ?? {}),
+                        [item.id]: next,
+                      },
+                    });
+                  };
+
+                  return (
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-xs font-medium text-[#17191C]">
+                        Tamanho na TV
+                      </span>
+                      <div className="flex items-center gap-1 rounded-lg border border-[#D7D5CE] bg-white p-0.5">
+                        <button
+                          type="button"
+                          disabled={currentIdx <= 0}
+                          onClick={() =>
+                            updateScale(QR_SCALE_OPTIONS[currentIdx - 1].value)
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-md text-[#17191C] transition-colors hover:bg-[#F0EFEA] disabled:cursor-not-allowed disabled:opacity-35"
+                          title="Diminuir tamanho na TV"
+                          aria-label={`Diminuir tamanho do QR Code ${item.title} na TV`}
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="min-w-[82px] px-1 text-center text-xs font-medium text-[#1E3A5F]">
+                          {currentLabel}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={currentIdx >= QR_SCALE_OPTIONS.length - 1}
+                          onClick={() =>
+                            updateScale(QR_SCALE_OPTIONS[currentIdx + 1].value)
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-md text-[#17191C] transition-colors hover:bg-[#F0EFEA] disabled:cursor-not-allowed disabled:opacity-35"
+                          title="Aumentar tamanho na TV"
+                          aria-label={`Aumentar tamanho do QR Code ${item.title} na TV`}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="space-y-2">
                   {isActiveOnAll ? (

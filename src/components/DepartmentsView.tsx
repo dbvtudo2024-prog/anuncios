@@ -1,5 +1,15 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { Clock, Download, KeyRound, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  Download,
+  KeyRound,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import {
   Announcement,
   AppSettings,
@@ -62,6 +72,7 @@ export function DepartmentsView({
   const [serviceDay, setServiceDay] = useState<DayOfWeek>('sabado');
   const [serviceTime, setServiceTime] = useState('09:00');
   const [serviceLabel, setServiceLabel] = useState('');
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [serviceError, setServiceError] = useState<string | null>(null);
   const focusedFieldRef = useRef<'churchName' | 'activeWeekLabel' | 'welcomeMessage' | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -69,32 +80,75 @@ export function DepartmentsView({
 
   const sortedServices = sortWeeklyServices(settings.weeklyServices);
 
-  const handleAddWeeklyService = () => {
+  const resetServiceForm = () => {
+    setEditingServiceId(null);
+    setServiceDay('sabado');
+    setServiceTime('09:00');
+    setServiceLabel('');
+    setServiceError(null);
+  };
+
+  const handleStartEditWeeklyService = (service: {
+    id: string;
+    dayOfWeek: DayOfWeek;
+    startTime: string;
+    label?: string;
+  }) => {
+    setEditingServiceId(service.id);
+    setServiceDay(service.dayOfWeek);
+    setServiceTime(service.startTime);
+    setServiceLabel(service.label ?? '');
+    setServiceError(null);
+  };
+
+  const handleSaveWeeklyService = () => {
     if (!serviceTime.trim()) {
       setServiceError('Informe o horário de início.');
       return;
     }
     setServiceError(null);
-    const next = sortWeeklyServices([
-      ...(settings.weeklyServices ?? []),
-      {
-        id: generateId('culto'),
-        dayOfWeek: serviceDay,
-        startTime: serviceTime,
-        label: serviceLabel.trim() || undefined,
-      },
-    ]);
+    const current = settings.weeklyServices ?? [];
+    const next = editingServiceId
+      ? sortWeeklyServices(
+          current.map((item) =>
+            item.id === editingServiceId
+              ? {
+                  ...item,
+                  dayOfWeek: serviceDay,
+                  startTime: serviceTime,
+                  label: serviceLabel.trim() || undefined,
+                }
+              : item
+          )
+        )
+      : sortWeeklyServices([
+          ...current,
+          {
+            id: generateId('culto'),
+            dayOfWeek: serviceDay,
+            startTime: serviceTime,
+            label: serviceLabel.trim() || undefined,
+          },
+        ]);
+
     onUpdateSettings({
       weeklyServices: next,
       showWeeklyServicesOnTv:
         settings.showWeeklyServicesOnTv === undefined ? true : settings.showWeeklyServicesOnTv,
     });
-    setServiceLabel('');
+    if (editingServiceId) {
+      resetServiceForm();
+    } else {
+      setServiceLabel('');
+    }
   };
 
   const handleRemoveWeeklyService = (id: string) => {
     const next = (settings.weeklyServices ?? []).filter((item) => item.id !== id);
     onUpdateSettings({ weeklyServices: next });
+    if (editingServiceId === id) {
+      resetServiceForm();
+    }
   };
 
   useEffect(() => {
@@ -493,35 +547,55 @@ export function DepartmentsView({
 
               {sortedServices.length > 0 && (
                 <ul className="divide-y divide-[#EFECE6] rounded-lg border border-[#E4E2DC] bg-[#FAF9F6]">
-                  {sortedServices.map((service) => (
-                    <li
-                      key={service.id}
-                      className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
-                    >
-                      <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="font-medium text-[#17191C]">
-                          {getDayLabel(service.dayOfWeek)}
-                        </span>
-                        <span className="font-mono text-xs font-medium text-[#1E3A5F] tabular-nums">
-                          {formatTimeDisplay(service.startTime)}
-                        </span>
-                        {service.label && (
-                          <span className="text-xs text-[#5A5F66]">
-                            · {service.label}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveWeeklyService(service.id)}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#5A5F66] transition-colors hover:bg-[#FDF5F5] hover:text-[#A3262A]"
-                        title="Remover horário de culto"
-                        aria-label={`Remover culto de ${getDayLabel(service.dayOfWeek)} às ${service.startTime}`}
+                  {sortedServices.map((service) => {
+                    const isEditing = editingServiceId === service.id;
+                    return (
+                      <li
+                        key={service.id}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${
+                          isEditing ? 'bg-[#EEF3F8]' : ''
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  ))}
+                        <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="font-medium text-[#17191C]">
+                            {getDayLabel(service.dayOfWeek)}
+                          </span>
+                          <span className="font-mono text-xs font-medium text-[#1E3A5F] tabular-nums">
+                            {formatTimeDisplay(service.startTime)}
+                          </span>
+                          {service.label && (
+                            <span className="text-xs text-[#5A5F66]">
+                              · {service.label}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditWeeklyService(service)}
+                            className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                              isEditing
+                                ? 'bg-[#1E3A5F] text-white'
+                                : 'text-[#5A5F66] hover:bg-[#ECEAE4] hover:text-[#17191C]'
+                            }`}
+                            title="Editar horário de culto"
+                            aria-label={`Editar culto de ${getDayLabel(service.dayOfWeek)} às ${service.startTime}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveWeeklyService(service.id)}
+                            className="flex h-7 w-7 items-center justify-center rounded-md text-[#5A5F66] transition-colors hover:bg-[#FDF5F5] hover:text-[#A3262A]"
+                            title="Remover horário de culto"
+                            aria-label={`Remover culto de ${getDayLabel(service.dayOfWeek)} às ${service.startTime}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 
@@ -558,7 +632,9 @@ export function DepartmentsView({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        handleAddWeeklyService();
+                        handleSaveWeeklyService();
+                      } else if (e.key === 'Escape' && editingServiceId) {
+                        resetServiceForm();
                       }
                     }}
                     placeholder="Nome do culto, ex.: Culto Divino (opcional)"
@@ -566,14 +642,34 @@ export function DepartmentsView({
                     className="h-9 min-w-0 flex-1 rounded-lg border border-[#D7D5CE] bg-white px-3 text-sm text-[#17191C] placeholder:text-[#8B9097]"
                   />
 
-                  <button
-                    type="button"
-                    onClick={handleAddWeeklyService}
-                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-xs font-medium text-white transition-colors hover:bg-[#162B47] whitespace-nowrap"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Adicionar</span>
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {editingServiceId && (
+                      <button
+                        type="button"
+                        onClick={resetServiceForm}
+                        className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D7D5CE] bg-white px-3 text-xs font-medium text-[#5A5F66] transition-colors hover:bg-[#F7F7F5] hover:text-[#17191C] whitespace-nowrap"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSaveWeeklyService}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 text-xs font-medium text-white transition-colors hover:bg-[#162B47] whitespace-nowrap sm:flex-none"
+                    >
+                      {editingServiceId ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Salvar</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Adicionar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
               {serviceError && (
