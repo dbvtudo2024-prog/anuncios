@@ -65,7 +65,10 @@ export function TvDisplayMode({
       .sort((a, b) => a.tvOrder - b.tvOrder || a.createdAt.localeCompare(b.createdAt))
       .map((item) => ({ kind: 'announcement' as const, item }));
 
-    if (settings.showWelcomeSlide && queue.length > 0) {
+    if (queue.length === 0) {
+      return [{ kind: 'welcome' }];
+    }
+    if (settings.showWelcomeSlide) {
       return [{ kind: 'welcome' }, ...queue];
     }
     return queue;
@@ -822,7 +825,9 @@ export function TvDisplayMode({
             </div>
 
             <span className="hidden sm:inline whitespace-nowrap shrink-0">
-              {isPlaying
+              {announcements.length === 0
+                ? 'Aguardando anúncios aprovados'
+                : isPlaying
                 ? currentSlide?.kind === 'welcome'
                   ? `Boas-vindas por ${activeSlideDurationSec}s`
                   : `Troca automática a cada ${activeSlideDurationSec}s`
