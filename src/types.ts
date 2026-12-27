@@ -25,6 +25,55 @@ export const QR_SCALE_OPTIONS: Array<{
   { value: 'xl', label: 'Extra grande', shortLabel: 'GG' },
 ];
 
+export type QrCodePosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'center-left'
+  | 'center'
+  | 'center-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
+
+export const QR_POSITION_OPTIONS: Array<{
+  value: QrCodePosition;
+  label: string;
+  shortLabel: string;
+}> = [
+  { value: 'top-left', label: 'Topo · Esquerda', shortLabel: 'TE' },
+  { value: 'top-center', label: 'Topo', shortLabel: 'T' },
+  { value: 'top-right', label: 'Topo · Direita', shortLabel: 'TD' },
+  { value: 'center-left', label: 'Esquerda', shortLabel: 'E' },
+  { value: 'center', label: 'Centro', shortLabel: 'C' },
+  { value: 'center-right', label: 'Direita', shortLabel: 'D' },
+  { value: 'bottom-left', label: 'Baixo · Esquerda', shortLabel: 'BE' },
+  { value: 'bottom-center', label: 'Baixo', shortLabel: 'B' },
+  { value: 'bottom-right', label: 'Baixo · Direita', shortLabel: 'BD' },
+];
+
+export function splitQrPosition(pos: QrCodePosition): {
+  vertical: 'top' | 'center' | 'bottom';
+  horizontal: 'left' | 'center' | 'right';
+} {
+  if (pos === 'center') return { vertical: 'center', horizontal: 'center' };
+  const [vertical, horizontal] = pos.split('-') as [
+    'top' | 'center' | 'bottom',
+    'left' | 'center' | 'right',
+  ];
+  return { vertical, horizontal };
+}
+
+export function getQrPosition(
+  qrPositionByTarget: Partial<Record<'enviar' | 'mural', QrCodePosition>> | undefined,
+  target?: QrCodeTarget
+): QrCodePosition {
+  if (target === 'enviar' || target === 'mural') {
+    return qrPositionByTarget?.[target] ?? 'bottom-right';
+  }
+  return 'bottom-right';
+}
+
 export interface Department {
   id: string;
   name: string;
@@ -130,6 +179,7 @@ export interface AppSettings {
   welcomeQrTarget?: QrCodeTarget;
   welcomeQrLabel?: string;
   qrScaleByTarget?: Partial<Record<'enviar' | 'mural', QrCodeScale>>;
+  qrPositionByTarget?: Partial<Record<'enviar' | 'mural', QrCodePosition>>;
   welcomeMessage: string;
   activeWeekLabel: string;
 }

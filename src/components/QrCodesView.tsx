@@ -15,7 +15,9 @@ import {
 } from 'lucide-react';
 import {
   AppSettings,
+  QR_POSITION_OPTIONS,
   QR_SCALE_OPTIONS,
+  QrCodePosition,
   QrCodeScale,
   resolveTvQrSettings,
 } from '../types';
@@ -432,6 +434,66 @@ export function QrCodesView({
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {(() => {
+                  const currentPos: QrCodePosition =
+                    settings.qrPositionByTarget?.[item.id] ?? 'bottom-right';
+                  const currentPosLabel =
+                    QR_POSITION_OPTIONS.find((o) => o.value === currentPos)?.label ??
+                    'Baixo · Direita';
+                  const updatePosition = (next: QrCodePosition) => {
+                    onUpdateSettings({
+                      qrPositionByTarget: {
+                        ...(settings.qrPositionByTarget ?? {}),
+                        [item.id]: next,
+                      },
+                    });
+                  };
+
+                  return (
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <div className="min-w-0">
+                        <span className="block text-xs font-medium text-[#17191C]">
+                          Posição na TV
+                        </span>
+                        <span className="block text-[11px] font-medium text-[#1E3A5F]">
+                          {currentPosLabel}
+                        </span>
+                      </div>
+
+                      <div
+                        className="grid h-[54px] w-[96px] shrink-0 grid-cols-3 grid-rows-3 gap-1 rounded-lg border border-[#D7D5CE] bg-[#0D131C] p-1"
+                        role="group"
+                        aria-label={`Posição do QR Code ${item.title} na TV`}
+                      >
+                        {QR_POSITION_OPTIONS.map((option) => {
+                          const selected = currentPos === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              onClick={() => updatePosition(option.value)}
+                              title={option.label}
+                              aria-label={`${item.title}: ${option.label}`}
+                              aria-pressed={selected}
+                              className={`flex items-center justify-center rounded-[3px] transition-colors ${
+                                selected
+                                  ? 'bg-[#6FA1D9] text-[#0D131C]'
+                                  : 'bg-white/10 text-white/50 hover:bg-white/25'
+                              }`}
+                            >
+                              <span
+                                className={`block rounded-full ${
+                                  selected ? 'h-2 w-2 bg-white' : 'h-1.5 w-1.5 bg-white/40'
+                                }`}
+                              />
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   );

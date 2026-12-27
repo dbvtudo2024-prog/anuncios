@@ -1391,6 +1391,7 @@ export default function App() {
         churchName={settings.churchName}
         activeWeekLabel={settings.activeWeekLabel}
         defaultTvLayout={settings.tvLayout}
+        qrPositionByTarget={settings.qrPositionByTarget}
         userRole={userRole}
         onClose={() => {
           setSubmissionOpen(false);
@@ -1408,6 +1409,7 @@ export default function App() {
         }
         churchName={settings.churchName}
         defaultTvLayout={settings.tvLayout}
+        qrPositionByTarget={settings.qrPositionByTarget}
         onClose={() => setReviewingAnnouncement(null)}
         onDecision={handleReviewDecision}
       />

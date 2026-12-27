@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Archive, Check, MessageSquareWarning, QrCode, X, Calendar, MapPin, Phone } from 'lucide-react';
-import { Announcement, AnnouncementStatus, Department, QrCodeTarget, TvLayoutStyle } from '../types';
+import {
+  Announcement,
+  AnnouncementStatus,
+  Department,
+  getQrPosition,
+  QrCodePosition,
+  QrCodeTarget,
+  splitQrPosition,
+  TvLayoutStyle,
+} from '../types';
 import {
   formatEventDateLong,
   formatTimeDisplay,
@@ -8,13 +17,18 @@ import {
 } from '../utils/storage';
 import { SmartImage } from './SmartImage';
 import { StatusText } from './StatusText';
-import { getDefaultQrLabel, TvQrOverlay } from './TvQrOverlay';
+import {
+  getDefaultQrLabel,
+  getQrOverlayPositionClasses,
+  TvQrOverlay,
+} from './TvQrOverlay';
 
 interface ReviewModalProps {
   announcement: Announcement | null;
   department?: Department;
   churchName: string;
   defaultTvLayout: TvLayoutStyle;
+  qrPositionByTarget?: Partial<Record<'enviar' | 'mural', QrCodePosition>>;
   onClose: () => void;
   onDecision: (
     announcementId: string,
@@ -36,6 +50,7 @@ export function ReviewModal({
   department,
   churchName,
   defaultTvLayout,
+  qrPositionByTarget,
   onClose,
   onDecision,
 }: ReviewModalProps) {
@@ -126,169 +141,333 @@ export function ReviewModal({
                   Prévia de exibição na TV (16:9)
                 </p>
                 <div className="relative overflow-hidden rounded-lg border border-[#242B36] bg-[#0D131C] text-white aspect-video grid grid-cols-12">
-                  {announcement.imageDataUrl && announcement.imageOnly ? (
-                    <div className="col-span-12 flex h-full overflow-hidden bg-[#0D131C]">
-                      <div className="relative h-full min-w-0 flex-1 overflow-hidden">
-                        <SmartImage
-                          src={announcement.imageDataUrl}
-                          alt={announcement.imageAlt || announcement.title}
-                          title={announcement.title}
-                          accentColor={department?.color}
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
-                      {qrCodeTarget !== 'none' && (
-                        <div className="flex shrink-0 items-center justify-center border-l border-white/12 bg-[#0D131C] px-3">
-                          <TvQrOverlay
-                            target={qrCodeTarget}
-                            label={qrCodeLabel}
-                            size="preview"
+                  {(() => {
+                    const previewHasQr = qrCodeTarget !== 'none';
+                    const previewPos = getQrPosition(qrPositionByTarget, qrCodeTarget);
+                    const { vertical: pVert, horizontal: pHoriz } =
+                      splitQrPosition(previewPos);
+                    const pRight = previewHasQr && pHoriz === 'left';
+                    const pCenter = previewHasQr && pHoriz === 'center';
+                    const pJustify =
+                      pHoriz === 'left'
+                        ? 'justify-start'
+                        : pHoriz === 'center'
+                        ? 'justify-center'
+                        : 'justify-end';
+
+                    if (announcement.imageDataUrl && announcement.imageOnly) {
+                      return (
+                        <div className="relative col-span-12 h-full overflow-hidden bg-[#0D131C]">
+                          <SmartImage
+                            src={announcement.imageDataUrl}
+                            alt={announcement.imageAlt || announcement.title}
+                            title={announcement.title}
+                            accentColor={department?.color}
+                            className="h-full w-full object-contain"
                           />
+                          {previewHasQr && (
+                            <div
+                              className={`pointer-events-none absolute z-20 ${getQrOverlayPositionClasses(
+                                previewPos,
+                                'preview'
+                              )}`}
+                            >
+                              <TvQrOverlay
+                                target={qrCodeTarget}
+                                label={qrCodeLabel}
+                                size="preview"
+                              />
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ) : announcement.imageDataUrl &&
-                    (announcement.tvLayout ?? defaultTvLayout) === 'backdrop' ? (
-                    <div className="relative col-span-12 h-full overflow-hidden bg-[#0D131C]">
-                      <SmartImage
-                        src={announcement.imageDataUrl}
-                        alt={announcement.imageAlt || announcement.title}
-                        title={announcement.title}
-                        accentColor={department?.color}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0D131C]/95 via-[#0D131C]/50 to-[#0D131C]/25" />
-                      <div className="absolute inset-0 flex flex-col justify-between p-5">
-                        <div>
-                          <p className="text-[11px] font-medium tracking-wide text-white/95">
-                            {churchName}
-                          </p>
-                          <p className="text-[10px] text-[#A9C2DF]">
-                            {department?.name ?? 'Departamento'}
-                          </p>
-                        </div>
-                        <div className="flex items-end justify-between gap-3">
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <h3 className="font-display text-xl font-semibold leading-tight text-white line-clamp-2 text-balance">
-                              {announcement.title}
-                            </h3>
-                            {announcement.subtitle && (
-                              <p className="text-xs leading-relaxed text-white/80 line-clamp-2">
-                                {announcement.subtitle}
+                      );
+                    }
+
+                    if (
+                      announcement.imageDataUrl &&
+                      (announcement.tvLayout ?? defaultTvLayout) === 'backdrop'
+                    ) {
+                      return (
+                        <div className="relative col-span-12 h-full overflow-hidden bg-[#0D131C]">
+                          <SmartImage
+                            src={announcement.imageDataUrl}
+                            alt={announcement.imageAlt || announcement.title}
+                            title={announcement.title}
+                            accentColor={department?.color}
+                            className="h-full w-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0D131C]/95 via-[#0D131C]/55 to-[#0D131C]/30" />
+                          <div className="absolute inset-0 flex flex-col justify-between p-5">
+                            <div>
+                              <p className="text-[11px] font-medium tracking-wide text-white/95">
+                                {churchName}
                               </p>
+                              <p className="text-[10px] text-[#A9C2DF]">
+                                {department?.name ?? 'Departamento'}
+                              </p>
+                            </div>
+                            {pCenter ? (
+                              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 text-center">
+                                {pVert === 'top' && (
+                                  <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                )}
+                                <div className="space-y-0.5">
+                                  <h3 className="font-display text-lg font-semibold leading-tight text-white line-clamp-2 text-balance">
+                                    {announcement.title}
+                                  </h3>
+                                  {announcement.subtitle && (
+                                    <p className="text-[11px] leading-snug text-white/80 line-clamp-1">
+                                      {announcement.subtitle}
+                                    </p>
+                                  )}
+                                </div>
+                                {pVert === 'center' && (
+                                  <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                )}
+                                <p className="text-[10px] text-white/85 tabular-nums">
+                                  <span className="capitalize">
+                                    {formatEventDateLong(announcement.eventDate)}
+                                    {announcement.eventTime
+                                      ? ` · ${formatTimeDisplay(announcement.eventTime)}`
+                                      : ''}
+                                  </span>
+                                  {' · '}
+                                  <span>{announcement.location}</span>
+                                </p>
+                                {pVert === 'bottom' && (
+                                  <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                )}
+                              </div>
+                            ) : (
+                              <div
+                                className={`flex min-h-0 flex-1 items-end justify-between gap-3 pt-2 ${
+                                  pRight ? 'flex-row-reverse' : 'flex-row'
+                                }`}
+                              >
+                                <div
+                                  className={`min-w-0 flex-1 space-y-1.5 ${
+                                    pRight ? 'text-right' : 'text-left'
+                                  }`}
+                                >
+                                  <h3 className="font-display text-xl font-semibold leading-tight text-white line-clamp-2 text-balance">
+                                    {announcement.title}
+                                  </h3>
+                                  {announcement.subtitle && (
+                                    <p className="text-xs leading-relaxed text-white/80 line-clamp-2">
+                                      {announcement.subtitle}
+                                    </p>
+                                  )}
+                                  <div
+                                    className={`flex flex-wrap items-center gap-x-2 pt-1 text-[11px] text-white/85 tabular-nums ${
+                                      pRight ? 'justify-end' : 'justify-start'
+                                    }`}
+                                  >
+                                    <span className="capitalize">
+                                      {formatEventDateLong(announcement.eventDate)}
+                                      {announcement.eventTime
+                                        ? ` · ${formatTimeDisplay(announcement.eventTime)}`
+                                        : ''}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{announcement.location}</span>
+                                  </div>
+                                </div>
+                                {previewHasQr && (
+                                  <div
+                                    className={
+                                      pVert === 'top'
+                                        ? 'self-start'
+                                        : pVert === 'center'
+                                        ? 'self-center'
+                                        : 'self-end'
+                                    }
+                                  >
+                                    <TvQrOverlay
+                                      target={qrCodeTarget}
+                                      label={qrCodeLabel}
+                                      size="preview"
+                                    />
+                                  </div>
+                                )}
+                              </div>
                             )}
-                            <div className="flex flex-wrap items-center gap-x-2 pt-1 text-[11px] text-white/85 tabular-nums">
-                              <span className="capitalize">
-                                {formatEventDateLong(announcement.eventDate)}
-                                {announcement.eventTime
-                                  ? ` · ${formatTimeDisplay(announcement.eventTime)}`
-                                  : ''}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <span>{announcement.location}</span>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (announcement.imageDataUrl) {
+                      return (
+                        <>
+                          <div className="relative col-span-6 h-full overflow-hidden">
+                            <SmartImage
+                              src={announcement.imageDataUrl}
+                              alt={announcement.imageAlt || announcement.title}
+                              title={announcement.title}
+                              accentColor={department?.color}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div className="col-span-6 flex flex-col justify-between p-4">
+                            <div>
+                              <p className="text-[11px] font-medium tracking-wide text-white/90">
+                                {churchName}
+                              </p>
+                              <p className="text-[10px] text-[#A9C2DF]">
+                                {department?.name ?? 'Departamento'}
+                              </p>
+                            </div>
+                            {previewHasQr && pVert === 'top' && (
+                              <div className={`flex pt-1 ${pJustify}`}>
+                                <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                              </div>
+                            )}
+                            <div
+                              className={`space-y-1 ${
+                                pCenter ? 'text-center' : pRight ? 'text-right' : 'text-left'
+                              }`}
+                            >
+                              <h3 className="font-display text-base font-semibold leading-snug text-white line-clamp-2 text-balance">
+                                {announcement.title}
+                              </h3>
+                              {announcement.subtitle && (
+                                <p className="text-[11px] leading-relaxed text-white/75 line-clamp-2">
+                                  {announcement.subtitle}
+                                </p>
+                              )}
+                            </div>
+                            {previewHasQr && pVert === 'center' && (
+                              <div className={`flex pb-1 ${pJustify}`}>
+                                <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                              </div>
+                            )}
+                            <div
+                              className={`flex border-t border-white/15 pt-1.5 ${
+                                previewHasQr && pVert === 'bottom' && pCenter
+                                  ? 'flex-col items-center gap-1 text-center'
+                                  : previewHasQr && pVert === 'bottom' && pRight
+                                  ? 'flex-row-reverse items-end justify-between gap-2 text-right'
+                                  : 'items-end justify-between gap-2'
+                              }`}
+                            >
+                              <div className="min-w-0 flex-1 space-y-0.5 text-[10px] text-white/80 tabular-nums">
+                                <p className="truncate capitalize">
+                                  {formatEventDateLong(announcement.eventDate)}
+                                  {announcement.eventTime
+                                    ? ` · ${formatTimeDisplay(announcement.eventTime)}`
+                                    : ''}
+                                </p>
+                                <p className="text-white/65 truncate">
+                                  {announcement.location}
+                                </p>
+                              </div>
+                              {previewHasQr && pVert === 'bottom' && (
+                                <TvQrOverlay
+                                  target={qrCodeTarget}
+                                  label={qrCodeLabel}
+                                  size="preview"
+                                />
+                              )}
                             </div>
                           </div>
-                          {qrCodeTarget !== 'none' && (
-                            <TvQrOverlay
-                              target={qrCodeTarget}
-                              label={qrCodeLabel}
-                              size="preview"
-                            />
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ) : announcement.imageDataUrl ? (
-                    <>
-                      <div className="relative col-span-6 h-full overflow-hidden">
-                        <SmartImage
-                          src={announcement.imageDataUrl}
-                          alt={announcement.imageAlt || announcement.title}
-                          title={announcement.title}
-                          accentColor={department?.color}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="col-span-6 flex flex-col justify-between p-4">
+                        </>
+                      );
+                    }
+
+                    return (
+                      <div className="col-span-12 flex flex-col justify-between p-5">
                         <div>
-                          <p className="text-[11px] font-medium tracking-wide text-white/90">
+                          <p className="text-xs font-medium text-white/90">
                             {churchName}
                           </p>
-                          <p className="text-[10px] text-[#A9C2DF]">
+                          <p className="text-[11px] text-[#A9C2DF]">
                             {department?.name ?? 'Departamento'}
                           </p>
                         </div>
-                        <div className="space-y-1.5">
-                          <h3 className="font-display text-lg font-semibold leading-snug text-white line-clamp-2 text-balance">
-                            {announcement.title}
-                          </h3>
-                          {announcement.subtitle && (
-                            <p className="text-xs leading-relaxed text-white/75 line-clamp-2">
-                              {announcement.subtitle}
-                            </p>
-                          )}
-                        </div>
-                        <div className="flex items-end justify-between gap-2 border-t border-white/15 pt-2">
-                          <div className="min-w-0 flex-1 space-y-0.5 text-[10px] text-white/80 tabular-nums">
-                            <p className="truncate capitalize">
+                        {pCenter ? (
+                          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
+                            {pVert === 'top' && (
+                              <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                            )}
+                            <div className="max-w-lg space-y-1">
+                              <h3 className="font-display text-xl font-semibold leading-tight text-white text-balance">
+                                {announcement.title}
+                              </h3>
+                              {announcement.subtitle && (
+                                <p className="text-xs text-white/80 line-clamp-1">{announcement.subtitle}</p>
+                              )}
+                            </div>
+                            {pVert === 'center' && (
+                              <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                            )}
+                            <p className="text-[11px] text-white/80 tabular-nums">
                               {formatEventDateLong(announcement.eventDate)}
                               {announcement.eventTime
                                 ? ` · ${formatTimeDisplay(announcement.eventTime)}`
                                 : ''}
-                            </p>
-                            <p className="text-white/65 truncate">
+                              {' · '}
                               {announcement.location}
                             </p>
+                            {pVert === 'bottom' && (
+                              <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                            )}
                           </div>
-                          {qrCodeTarget !== 'none' && (
-                            <TvQrOverlay
-                              target={qrCodeTarget}
-                              label={qrCodeLabel}
-                              size="preview"
-                            />
-                          )}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="col-span-12 flex flex-col justify-between p-6">
-                      <div>
-                        <p className="text-xs font-medium text-white/90">
-                          {churchName}
-                        </p>
-                        <p className="text-[11px] text-[#A9C2DF]">
-                          {department?.name ?? 'Departamento'}
-                        </p>
-                      </div>
-                      <div className="max-w-lg space-y-2">
-                        <h3 className="font-display text-2xl font-semibold leading-tight text-white text-balance">
-                          {announcement.title}
-                        </h3>
-                        {announcement.subtitle && (
-                          <p className="text-sm text-white/80">{announcement.subtitle}</p>
+                        ) : (
+                          <>
+                            <div
+                              className={`flex min-h-0 flex-1 items-center justify-between gap-4 py-2 ${
+                                pRight ? 'flex-row-reverse' : 'flex-row'
+                              }`}
+                            >
+                              <div
+                                className={`min-w-0 max-w-lg flex-1 space-y-1.5 ${
+                                  pRight ? 'text-right' : 'text-left'
+                                }`}
+                              >
+                                <h3 className="font-display text-2xl font-semibold leading-tight text-white text-balance">
+                                  {announcement.title}
+                                </h3>
+                                {announcement.subtitle && (
+                                  <p className="text-sm text-white/80">{announcement.subtitle}</p>
+                                )}
+                              </div>
+                              {previewHasQr && (
+                                <div
+                                  className={
+                                    pVert === 'top'
+                                      ? 'self-start'
+                                      : pVert === 'center'
+                                      ? 'self-center'
+                                      : 'self-end'
+                                  }
+                                >
+                                  <TvQrOverlay
+                                    target={qrCodeTarget}
+                                    label={qrCodeLabel}
+                                    size="preview"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            <div
+                              className={`flex border-t border-white/15 pt-2.5 text-xs text-white/80 tabular-nums ${
+                                pRight ? 'justify-end' : 'justify-start'
+                              }`}
+                            >
+                              <span>
+                                {formatEventDateLong(announcement.eventDate)}
+                                {announcement.eventTime
+                                  ? ` · ${formatTimeDisplay(announcement.eventTime)}`
+                                  : ''}
+                                {' · '}
+                                {announcement.location}
+                              </span>
+                            </div>
+                          </>
                         )}
                       </div>
-                      <div className="flex items-end justify-between gap-4 border-t border-white/15 pt-3">
-                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80 tabular-nums">
-                          <span>
-                            {formatEventDateLong(announcement.eventDate)}
-                            {announcement.eventTime
-                              ? ` · ${formatTimeDisplay(announcement.eventTime)}`
-                              : ''}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{announcement.location}</span>
-                        </div>
-                        {qrCodeTarget !== 'none' && (
-                          <TvQrOverlay
-                            target={qrCodeTarget}
-                            label={qrCodeLabel}
-                            size="preview"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
 

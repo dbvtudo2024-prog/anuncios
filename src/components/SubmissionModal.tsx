@@ -1,13 +1,26 @@
 import { FormEvent, DragEvent, useEffect, useRef, useState } from 'react';
 import { Columns2, ImagePlus, QrCode, Trash2, X, MessageSquareWarning } from 'lucide-react';
-import { Announcement, Department, QrCodeTarget, TvLayoutStyle, UserRole } from '../types';
+import {
+  Announcement,
+  Department,
+  getQrPosition,
+  QrCodePosition,
+  QrCodeTarget,
+  splitQrPosition,
+  TvLayoutStyle,
+  UserRole,
+} from '../types';
 import {
   compressImageFile,
   formatEventDateLong,
   formatTimeDisplay,
   generateId,
 } from '../utils/storage';
-import { getDefaultQrLabel, TvQrOverlay } from './TvQrOverlay';
+import {
+  getDefaultQrLabel,
+  getQrOverlayPositionClasses,
+  TvQrOverlay,
+} from './TvQrOverlay';
 
 interface SubmissionModalProps {
   isOpen: boolean;
@@ -16,6 +29,7 @@ interface SubmissionModalProps {
   churchName: string;
   activeWeekLabel: string;
   defaultTvLayout: TvLayoutStyle;
+  qrPositionByTarget?: Partial<Record<'enviar' | 'mural', QrCodePosition>>;
   userRole: UserRole;
   onClose: () => void;
   onSave: (announcement: Announcement, isResubmit: boolean) => void;
@@ -28,6 +42,7 @@ export function SubmissionModal({
   churchName,
   activeWeekLabel,
   defaultTvLayout,
+  qrPositionByTarget,
   userRole,
   onClose,
   onSave,
@@ -409,132 +424,230 @@ export function SubmissionModal({
                   {/* Preview fiel em 16:9 de como ficará na TV antes de salvar */}
                   <div className="relative overflow-hidden rounded-lg border border-[#E4E2DC] bg-[#0D131C]">
                     <div className="aspect-video w-full overflow-hidden text-white">
-                      {imageOnly ? (
-                        <div className="flex h-full w-full overflow-hidden bg-[#0D131C]">
-                          <div className="relative h-full min-w-0 flex-1 overflow-hidden">
-                            <img
-                              src={imageDataUrl}
-                              alt=""
-                              aria-hidden="true"
-                              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-xl"
-                            />
-                            <img
-                              src={imageDataUrl}
-                              alt="Prévia da imagem em tela cheia na TV"
-                              className="relative z-10 h-full w-full object-contain"
-                            />
-                          </div>
-                          {qrCodeTarget !== 'none' && (
-                            <div className="flex shrink-0 items-center justify-center border-l border-white/12 bg-[#0D131C] px-3">
-                              <TvQrOverlay
-                                target={qrCodeTarget}
-                                label={qrCodeLabel}
-                                size="preview"
+                      {(() => {
+                        const previewHasQr = qrCodeTarget !== 'none';
+                        const previewPos = getQrPosition(qrPositionByTarget, qrCodeTarget);
+                        const { vertical: pVert, horizontal: pHoriz } =
+                          splitQrPosition(previewPos);
+                        const pRight = previewHasQr && pHoriz === 'left';
+                        const pCenter = previewHasQr && pHoriz === 'center';
+                        const pJustify =
+                          pHoriz === 'left'
+                            ? 'justify-start'
+                            : pHoriz === 'center'
+                            ? 'justify-center'
+                            : 'justify-end';
+
+                        if (imageOnly) {
+                          return (
+                            <div className="relative h-full w-full overflow-hidden bg-[#0D131C]">
+                              <img
+                                src={imageDataUrl}
+                                alt=""
+                                aria-hidden="true"
+                                className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-xl"
+                              />
+                              <img
+                                src={imageDataUrl}
+                                alt="Prévia da imagem em tela cheia na TV"
+                                className="relative z-10 h-full w-full object-contain"
+                              />
+                              {previewHasQr && (
+                                <div
+                                  className={`pointer-events-none absolute z-20 ${getQrOverlayPositionClasses(
+                                    previewPos,
+                                    'preview'
+                                  )}`}
+                                >
+                                  <TvQrOverlay
+                                    target={qrCodeTarget}
+                                    label={qrCodeLabel}
+                                    size="preview"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        if (tvLayout === 'backdrop') {
+                          return (
+                            <div className="relative h-full w-full overflow-hidden">
+                              <img
+                                src={imageDataUrl}
+                                alt="Prévia do anúncio em fundo cheio na TV"
+                                className="h-full w-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#0D131C]/95 via-[#0D131C]/55 to-[#0D131C]/30" />
+                              <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-5">
+                                <div>
+                                  <p className="text-[11px] font-medium text-white/95">
+                                    {churchName}
+                                  </p>
+                                  <p className="text-[10px] text-[#A9C2DF]">
+                                    {departments.find((d) => d.id === departmentId)?.name ??
+                                      'Departamento'}
+                                  </p>
+                                </div>
+                                {pCenter ? (
+                                  <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 text-center">
+                                    {pVert === 'top' && (
+                                      <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                    )}
+                                    <div className="space-y-0.5">
+                                      <h4 className="font-display text-base font-semibold leading-tight text-white line-clamp-2 sm:text-lg text-balance">
+                                        {title.trim() || 'Título do seu anúncio'}
+                                      </h4>
+                                      <p className="text-[10px] leading-snug text-white/80 line-clamp-1">
+                                        {subtitle.trim() ||
+                                          description.trim() ||
+                                          'Os detalhes que você digitar aparecerão aqui.'}
+                                      </p>
+                                    </div>
+                                    {pVert === 'center' && (
+                                      <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                    )}
+                                    <p className="text-[9px] text-white/85 tabular-nums">
+                                      <span className="capitalize">
+                                        {formatEventDateLong(eventDate)}
+                                        {eventTime ? ` · ${formatTimeDisplay(eventTime)}` : ''}
+                                      </span>
+                                      {' · '}
+                                      <span>{location.trim() || 'Local'}</span>
+                                    </p>
+                                    {pVert === 'bottom' && (
+                                      <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div
+                                    className={`flex min-h-0 flex-1 items-end justify-between gap-3 pt-2 ${
+                                      pRight ? 'flex-row-reverse' : 'flex-row'
+                                    }`}
+                                  >
+                                    <div
+                                      className={`min-w-0 flex-1 space-y-1 ${
+                                        pRight ? 'text-right' : 'text-left'
+                                      }`}
+                                    >
+                                      <h4 className="font-display text-lg font-semibold leading-tight text-white line-clamp-2 sm:text-xl text-balance">
+                                        {title.trim() || 'Título do seu anúncio'}
+                                      </h4>
+                                      <p className="text-xs leading-snug text-white/80 line-clamp-2">
+                                        {subtitle.trim() ||
+                                          description.trim() ||
+                                          'Os detalhes que você digitar aparecerão aqui.'}
+                                      </p>
+                                      <div
+                                        className={`flex flex-wrap items-center gap-x-2 pt-1 text-[10px] text-white/85 tabular-nums ${
+                                          pRight ? 'justify-end' : 'justify-start'
+                                        }`}
+                                      >
+                                        <span className="capitalize">
+                                          {formatEventDateLong(eventDate)}
+                                          {eventTime ? ` · ${formatTimeDisplay(eventTime)}` : ''}
+                                        </span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{location.trim() || 'Local'}</span>
+                                      </div>
+                                    </div>
+                                    {previewHasQr && (
+                                      <div
+                                        className={
+                                          pVert === 'top'
+                                            ? 'self-start'
+                                            : pVert === 'center'
+                                            ? 'self-center'
+                                            : 'self-end'
+                                        }
+                                      >
+                                        <TvQrOverlay
+                                          target={qrCodeTarget}
+                                          label={qrCodeLabel}
+                                          size="preview"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="grid h-full w-full grid-cols-12">
+                            <div className="relative col-span-6 h-full overflow-hidden bg-[#151D29]">
+                              <img
+                                src={imageDataUrl}
+                                alt="Prévia do anúncio lado a lado na TV"
+                                className="h-full w-full object-cover"
                               />
                             </div>
-                          )}
-                        </div>
-                      ) : tvLayout === 'backdrop' ? (
-                        <div className="relative h-full w-full overflow-hidden">
-                          <img
-                            src={imageDataUrl}
-                            alt="Prévia do anúncio em fundo cheio na TV"
-                            className="h-full w-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#0D131C]/95 via-[#0D131C]/50 to-[#0D131C]/25" />
-                          <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-5">
-                            <div>
-                              <p className="text-[11px] font-medium text-white/95">
-                                {churchName}
-                              </p>
-                              <p className="text-[10px] text-[#A9C2DF]">
-                                {departments.find((d) => d.id === departmentId)?.name ??
-                                  'Departamento'}
-                              </p>
-                            </div>
-                            <div className="flex items-end justify-between gap-3">
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <h4 className="font-display text-lg font-semibold leading-tight text-white line-clamp-2 sm:text-xl text-balance">
+                            <div className="col-span-6 flex flex-col justify-between bg-[#0D131C] p-3.5 sm:p-4">
+                              <div>
+                                <p className="text-[10px] font-medium text-white/90">
+                                  {churchName}
+                                </p>
+                                <p className="text-[9px] text-[#A9C2DF]">
+                                  {departments.find((d) => d.id === departmentId)?.name ??
+                                    'Departamento'}
+                                </p>
+                              </div>
+                              {previewHasQr && pVert === 'top' && (
+                                <div className={`flex pt-1 ${pJustify}`}>
+                                  <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
+                                </div>
+                              )}
+                              <div
+                                className={`space-y-1 ${
+                                  pCenter ? 'text-center' : pRight ? 'text-right' : 'text-left'
+                                }`}
+                              >
+                                <h4 className="font-display text-sm font-semibold leading-snug text-white line-clamp-2 sm:text-base text-balance">
                                   {title.trim() || 'Título do seu anúncio'}
                                 </h4>
-                                <p className="text-xs leading-snug text-white/80 line-clamp-2">
+                                <p className="text-[10px] leading-snug text-white/75 line-clamp-2">
                                   {subtitle.trim() ||
                                     description.trim() ||
                                     'Os detalhes que você digitar aparecerão aqui.'}
                                 </p>
-                                <div className="flex flex-wrap items-center gap-x-2 pt-1 text-[10px] text-white/85 tabular-nums">
-                                  <span className="capitalize">
-                                    {formatEventDateLong(eventDate)}
-                                    {eventTime
-                                      ? ` · ${formatTimeDisplay(eventTime)}`
-                                      : ''}
-                                  </span>
-                                  <span aria-hidden="true">·</span>
-                                  <span>{location.trim() || 'Local'}</span>
+                              </div>
+                              {previewHasQr && pVert === 'center' && (
+                                <div className={`flex pb-1 ${pJustify}`}>
+                                  <TvQrOverlay target={qrCodeTarget} label={qrCodeLabel} size="preview" />
                                 </div>
-                              </div>
-                              {qrCodeTarget !== 'none' && (
-                                <TvQrOverlay
-                                  target={qrCodeTarget}
-                                  label={qrCodeLabel}
-                                  size="preview"
-                                />
                               )}
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="grid h-full w-full grid-cols-12">
-                          <div className="relative col-span-6 h-full overflow-hidden bg-[#151D29]">
-                            <img
-                              src={imageDataUrl}
-                              alt="Prévia do anúncio lado a lado na TV"
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                          <div className="col-span-6 flex flex-col justify-between bg-[#0D131C] p-3.5 sm:p-4">
-                            <div>
-                              <p className="text-[10px] font-medium text-white/90">
-                                {churchName}
-                              </p>
-                              <p className="text-[9px] text-[#A9C2DF]">
-                                {departments.find((d) => d.id === departmentId)?.name ??
-                                  'Departamento'}
-                              </p>
-                            </div>
-                            <div className="space-y-1">
-                              <h4 className="font-display text-base font-semibold leading-snug text-white line-clamp-2 sm:text-lg text-balance">
-                                {title.trim() || 'Título do seu anúncio'}
-                              </h4>
-                              <p className="text-[11px] leading-snug text-white/75 line-clamp-2">
-                                {subtitle.trim() ||
-                                  description.trim() ||
-                                  'Os detalhes que você digitar aparecerão aqui.'}
-                              </p>
-                            </div>
-                            <div className="flex items-end justify-between gap-2 border-t border-white/15 pt-2">
-                              <div className="min-w-0 flex-1 space-y-0.5 text-[10px] text-white/80 tabular-nums">
-                                <p className="capitalize truncate">
-                                  {formatEventDateLong(eventDate)}
-                                  {eventTime
-                                    ? ` · ${formatTimeDisplay(eventTime)}`
-                                    : ''}
-                                </p>
-                                <p className="text-white/60 truncate">
-                                  {location.trim() || 'Local'}
-                                </p>
+                              <div
+                                className={`flex border-t border-white/15 pt-1.5 ${
+                                  previewHasQr && pVert === 'bottom' && pCenter
+                                    ? 'flex-col items-center gap-1 text-center'
+                                    : previewHasQr && pVert === 'bottom' && pRight
+                                    ? 'flex-row-reverse items-end justify-between gap-2 text-right'
+                                    : 'items-end justify-between gap-2'
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1 space-y-0.5 text-[9.5px] text-white/80 tabular-nums">
+                                  <p className="capitalize truncate">
+                                    {formatEventDateLong(eventDate)}
+                                    {eventTime ? ` · ${formatTimeDisplay(eventTime)}` : ''}
+                                  </p>
+                                  <p className="text-white/60 truncate">
+                                    {location.trim() || 'Local'}
+                                  </p>
+                                </div>
+                                {previewHasQr && pVert === 'bottom' && (
+                                  <TvQrOverlay
+                                    target={qrCodeTarget}
+                                    label={qrCodeLabel}
+                                    size="preview"
+                                  />
+                                )}
                               </div>
-                              {qrCodeTarget !== 'none' && (
-                                <TvQrOverlay
-                                  target={qrCodeTarget}
-                                  label={qrCodeLabel}
-                                  size="preview"
-                                />
-                              )}
                             </div>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E2DC] bg-white px-3 py-2">

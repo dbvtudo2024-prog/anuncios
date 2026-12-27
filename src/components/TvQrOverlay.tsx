@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { QrCodeScale, QrCodeTarget } from '../types';
+import { QrCodePosition, QrCodeScale, QrCodeTarget } from '../types';
 
 interface TvQrOverlayProps {
   target?: QrCodeTarget;
@@ -81,6 +81,57 @@ export function getDefaultQrLabel(target: QrCodeTarget): string {
   if (target === 'enviar') return 'Enviar anúncio';
   if (target === 'mural') return 'Ver mural da semana';
   return '';
+}
+
+export function getQrOverlayPositionClasses(
+  position: QrCodePosition,
+  variant: 'tv' | 'preview' = 'tv'
+): string {
+  if (variant === 'preview') {
+    switch (position) {
+      case 'top-left':
+        return 'top-2 left-2';
+      case 'top-center':
+        return 'top-2 left-1/2 -translate-x-1/2';
+      case 'top-right':
+        return 'top-2 right-2';
+      case 'center-left':
+        return 'top-1/2 left-2 -translate-y-1/2';
+      case 'center':
+        return 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2';
+      case 'center-right':
+        return 'top-1/2 right-2 -translate-y-1/2';
+      case 'bottom-left':
+        return 'bottom-2 left-2';
+      case 'bottom-center':
+        return 'bottom-2 left-1/2 -translate-x-1/2';
+      case 'bottom-right':
+      default:
+        return 'bottom-2 right-2';
+    }
+  }
+
+  switch (position) {
+    case 'top-left':
+      return 'top-5 left-5 lg:top-8 lg:left-8';
+    case 'top-center':
+      return 'top-5 left-1/2 -translate-x-1/2 lg:top-8';
+    case 'top-right':
+      return 'top-5 right-5 lg:top-8 lg:right-8';
+    case 'center-left':
+      return 'top-1/2 left-5 -translate-y-1/2 lg:left-8';
+    case 'center':
+      return 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2';
+    case 'center-right':
+      return 'top-1/2 right-5 -translate-y-1/2 lg:right-8';
+    case 'bottom-left':
+      return 'bottom-5 left-5 lg:bottom-8 lg:left-8';
+    case 'bottom-center':
+      return 'bottom-5 left-1/2 -translate-x-1/2 lg:bottom-8';
+    case 'bottom-right':
+    default:
+      return 'bottom-5 right-5 lg:bottom-8 lg:right-8';
+  }
 }
 
 function buildModeUrl(mode: 'enviar' | 'mural'): string {
