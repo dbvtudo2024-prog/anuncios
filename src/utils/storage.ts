@@ -1,6 +1,32 @@
 import { AppState } from '../types';
-import { SEED_STATE } from '../data/seed';
 import { isJsonResponse } from './tvChannel';
+
+export const DEFAULT_APP_STATE: AppState = {
+  settings: {
+    churchName: 'Mural da Igreja',
+    tvSubtitle: 'Agenda da Semana',
+    slideDurationSec: 10,
+    welcomeSlideDurationSec: 20,
+    tvLayout: 'editorial',
+    showWelcomeSlide: true,
+    showTvFooter: true,
+    showWeeklyServicesOnTv: true,
+    welcomeMessage:
+      'Sejam todos bem-vindos. Acompanhe a programação dos nossos departamentos para esta semana.',
+    activeWeekLabel: 'Semana atual',
+    weeklyServices: [],
+  },
+  departments: [
+    {
+      id: 'dept-geral',
+      name: 'Geral',
+      leaderName: 'Administração',
+      color: '#1E3A5F',
+      description: 'Avisos gerais da igreja.',
+    },
+  ],
+  announcements: [],
+};
 
 const DB_NAME = 'mural_da_igreja_db';
 const DB_VERSION = 1;
@@ -138,7 +164,7 @@ export async function loadAppState(): Promise<AppState> {
         }
         // Servidor ainda vazio: se houver dados locais, migra para o banco interno
         const localExisting = await readLocalCache();
-        const initial = localExisting ?? SEED_STATE;
+        const initial = localExisting ?? DEFAULT_APP_STATE;
         const initRes = await fetch('/api/state/init', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -167,8 +193,8 @@ export async function loadAppState(): Promise<AppState> {
   const local = await readLocalCache();
   if (local) return local;
 
-  await writeLocalCache(SEED_STATE);
-  return SEED_STATE;
+  await writeLocalCache(DEFAULT_APP_STATE);
+  return DEFAULT_APP_STATE;
 }
 
 async function performSaveAppState(state: AppState, broadcast: boolean): Promise<boolean> {

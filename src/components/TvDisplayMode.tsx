@@ -277,13 +277,20 @@ export function TvDisplayMode({
     };
   }, [toggleFullscreen]);
 
+  const activeSlideDurationSec =
+    currentSlide?.kind === 'welcome' &&
+    settings.welcomeSlideDurationSec &&
+    settings.welcomeSlideDurationSec > 0
+      ? settings.welcomeSlideDurationSec
+      : settings.slideDurationSec;
+
   // Rotação automática dos anúncios
   useEffect(() => {
     if (!isPlaying || slides.length <= 1) return;
-    const ms = Math.max(4, settings.slideDurationSec) * 1000;
+    const ms = Math.max(4, activeSlideDurationSec) * 1000;
     const timer = window.setTimeout(nextSlide, ms);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, currentIndex, slides.length, settings.slideDurationSec, nextSlide]);
+  }, [isPlaying, currentIndex, slides.length, activeSlideDurationSec, nextSlide]);
 
   // Atalhos de teclado opcionais direto na TV
   useEffect(() => {
@@ -739,9 +746,9 @@ export function TvDisplayMode({
           {slides.length > 1 && isPlaying && (
             <div className="absolute inset-x-0 top-0 h-[3px] bg-white/10">
               <div
-                key={`${currentIndex}-${settings.slideDurationSec}-${isPlaying}`}
+                key={`${currentIndex}-${activeSlideDurationSec}-${isPlaying}`}
                 className="animate-tv-progress h-full w-full bg-[#6FA1D9]"
-                style={{ animationDuration: `${settings.slideDurationSec}s` }}
+                style={{ animationDuration: `${activeSlideDurationSec}s` }}
               />
             </div>
           )}
@@ -779,7 +786,9 @@ export function TvDisplayMode({
 
             <span className="hidden sm:inline whitespace-nowrap shrink-0">
               {isPlaying
-                ? `Troca automática a cada ${settings.slideDurationSec}s`
+                ? currentSlide?.kind === 'welcome'
+                  ? `Boas-vindas por ${activeSlideDurationSec}s`
+                  : `Troca automática a cada ${activeSlideDurationSec}s`
                 : 'Apresentação pausada'}
             </span>
           </div>

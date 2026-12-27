@@ -417,23 +417,47 @@ export function DepartmentsView({
 
               <label className="block">
                 <span className="mb-1.5 block text-xs font-medium text-[#17191C]">
-                  Estilo de exibição padrão
+                  Tempo na tela de boas-vindas
                 </span>
                 <select
-                  value={settings.tvLayout}
-                  onChange={(e) =>
+                  value={settings.welcomeSlideDurationSec ?? 0}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
                     onUpdateSettings({
-                      tvLayout: e.target.value as TvLayoutStyle,
-                    })
-                  }
-                  className="h-10 w-full rounded-lg border border-[#D7D5CE] bg-white px-3 text-sm text-[#17191C]"
+                      welcomeSlideDurationSec: val > 0 ? val : undefined,
+                    });
+                  }}
+                  className="h-10 w-full rounded-lg border border-[#D7D5CE] bg-white px-3 text-sm text-[#17191C] tabular-nums"
                 >
-                  <option value="editorial">Lado a lado</option>
-                  <option value="alternating">Alternado (esq. / dir.)</option>
-                  <option value="backdrop">Fundo cheio</option>
+                  <option value={0}>Igual aos anúncios</option>
+                  <option value={10}>10 segundos</option>
+                  <option value={15}>15 segundos</option>
+                  <option value={20}>20 segundos</option>
+                  <option value={30}>30 segundos</option>
+                  <option value={45}>45 segundos</option>
+                  <option value={60}>60 segundos</option>
                 </select>
               </label>
             </div>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-[#17191C]">
+                Estilo de exibição padrão
+              </span>
+              <select
+                value={settings.tvLayout}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    tvLayout: e.target.value as TvLayoutStyle,
+                  })
+                }
+                className="h-10 w-full rounded-lg border border-[#D7D5CE] bg-white px-3 text-sm text-[#17191C]"
+              >
+                <option value="editorial">Lado a lado</option>
+                <option value="alternating">Alternado (esq. / dir.)</option>
+                <option value="backdrop">Fundo cheio</option>
+              </select>
+            </label>
 
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-[#17191C]">
@@ -645,7 +669,7 @@ export function DepartmentsView({
                 className="mt-2 inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-xs font-medium text-[#5A5F66] transition-colors hover:bg-[#FDF5F5] hover:text-[#A3262A]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Restaurar anúncios de exemplo</span>
+                <span>Restaurar padrão inicial</span>
               </button>
             </div>
           </div>

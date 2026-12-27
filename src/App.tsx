@@ -25,8 +25,8 @@ import {
   QrCodeTarget,
   UserRole,
 } from './types';
-import { SEED_STATE } from './data/seed';
 import {
+  DEFAULT_APP_STATE,
   exportBackupJson,
   generateId,
   getAdminAuthHeaders,
@@ -375,7 +375,7 @@ export default function App() {
 
   const announcements = state?.announcements ?? [];
   const departments = state?.departments ?? [];
-  const settings = state?.settings ?? SEED_STATE.settings;
+  const settings = state?.settings ?? DEFAULT_APP_STATE.settings;
 
   const stats = useMemo(() => {
     const approvedTv = announcements.filter(
@@ -651,11 +651,11 @@ export default function App() {
   };
 
   const handleResetDemo = () => {
-    stateRef.current = SEED_STATE;
-    setState(SEED_STATE);
-    void saveAppState(SEED_STATE, true);
+    stateRef.current = DEFAULT_APP_STATE;
+    setState(DEFAULT_APP_STATE);
+    void saveAppState(DEFAULT_APP_STATE, true);
     setConfirmResetOpen(false);
-    showToast('Anúncios de exemplo restaurados.');
+    showToast('Configurações restauradas para o padrão inicial.');
   };
 
   const exitTvMode = () => {
@@ -1428,9 +1428,9 @@ export default function App() {
 
       <ConfirmDialog
         isOpen={confirmResetOpen}
-        title="Restaurar anúncios de exemplo"
-        description="Isso substituirá os anúncios e departamentos atuais pelos exemplos iniciais do aplicativo. Recomendamos exportar um backup antes."
-        confirmLabel="Restaurar exemplos"
+        title="Restaurar padrão inicial"
+        description="Isso removerá os anúncios atuais e restaurará as configurações iniciais do aplicativo. Recomendamos exportar um backup antes."
+        confirmLabel="Restaurar padrão"
         destructive
         onConfirm={handleResetDemo}
         onCancel={() => setConfirmResetOpen(false)}

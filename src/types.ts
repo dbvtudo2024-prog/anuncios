@@ -103,6 +103,7 @@ export interface AppSettings {
   churchName: string;
   tvSubtitle: string;
   slideDurationSec: number;
+  welcomeSlideDurationSec?: number;
   tvLayout: TvLayoutStyle;
   showWelcomeSlide: boolean;
   showTvFooter?: boolean;
